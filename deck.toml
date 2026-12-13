@@ -1,0 +1,23 @@
+[package]
+name = "@deckyard/llm"
+version = "0.1.0"
+description = "One chat API over OpenAI, Anthropic and Gemini: neutral requests, replies, tool loops, streaming and one error type"
+license = "LGPL-3.0-only"
+authors = ["mplx <mplx@jennifer-lang.dev>"]
+# It talks to the model APIs through the openai, anthropic and gemini decks,
+# and opens its own streamed requests (sse), so it opens sockets.
+capabilities = ["net"]
+keywords = ["llm", "ai", "openai", "anthropic", "claude", "gemini", "chat", "tools", "streaming", "api"]
+
+[package.urls]
+deck = "https://raw.githubusercontent.com/deckyard/deck-llm/main/deck.toml"
+homepage = "https://github.com/deckyard/deck-llm"
+manual = "https://deckyard.github.io/deck-llm/"
+
+[engines]
+jennifer = ">=0.29.0"
+
+[decks]
+"@deckyard/openai" = ">=0.4.0"
+"@deckyard/anthropic" = ">=0.4.0"
+"@deckyard/gemini" = ">=0.4.0"
