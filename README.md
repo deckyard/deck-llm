@@ -62,7 +62,7 @@ handler on every vendor.
 
 ## Requirements
 
-Jennifer 0.29.0 or newer, with the `net` capability (it talks HTTPS to the
+Jennifer 0.30.0 or newer, with the `net` capability (it talks HTTPS to the
 model APIs); not usable on
 `jennifer-tiny`. Depends on `@deckyard/openai`, `@deckyard/anthropic` and
 `@deckyard/gemini` (`>=0.4.0` each, the releases that stream); run

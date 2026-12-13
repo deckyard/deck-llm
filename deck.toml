@@ -15,7 +15,7 @@ homepage = "https://github.com/deckyard/deck-llm"
 manual = "https://deckyard.github.io/deck-llm/"
 
 [engines]
-jennifer = ">=0.29.0"
+jennifer = ">=0.30.0"
 
 [decks]
 "@deckyard/openai" = ">=0.4.0"

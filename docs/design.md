@@ -138,8 +138,9 @@ The generic kinds `"limit"`, `"timeout"`, `"closed"`, `"cancelled"` and
 
 ## Dependencies on the interpreter
 
-Floor `>=0.29.0` (the vendor decks' streams use the `sse` module and
-`http.openStream`, M30.9), capability `net`. `[decks]`: `@deckyard/openai`,
+Floor `>=0.30.0`, the floor of `@deckyard/openai` 0.4.0 (the vendor decks'
+streams use the `sse` module and `http.openStream`, M30.9, of 0.29.0),
+capability `net`. `[decks]`: `@deckyard/openai`,
 `@deckyard/anthropic` and `@deckyard/gemini`, `>=0.4.0` each, the first
 releases that stream (and gemini's `jsonSchemaTool`). They are vendored from their released tags, so unreleased changes
 in them are invisible here until released. From Jennifer's milestones:
