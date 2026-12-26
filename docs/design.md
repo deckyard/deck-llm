@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -138,11 +135,12 @@ The generic kinds `"limit"`, `"timeout"`, `"closed"`, `"cancelled"` and
 
 ## Dependencies on the interpreter
 
-Floor `>=0.30.0`, the floor of `@deckyard/openai` 0.4.0 (the vendor decks'
+Floor `>=0.30.0`, the floor of `@deckyard/openai` 0.5.0 (the vendor decks'
 streams use the `sse` module and `http.openStream`, M30.9, of 0.29.0),
 capability `net`. `[decks]`: `@deckyard/openai`,
-`@deckyard/anthropic` and `@deckyard/gemini`, `>=0.4.0` each, the first
-releases that stream (and gemini's `jsonSchemaTool`). They are vendored from their released tags, so unreleased changes
+`@deckyard/anthropic` and `@deckyard/gemini`, `>=0.5.0` each, the first
+releases that keep the API key and URL secrets out of their error messages,
+which an `LlmError` passes on. They are vendored from their released tags, so unreleased changes
 in them are invisible here until released. From Jennifer's milestones:
 M28.57 (the error conventions), M28.65 (transport failures as
 `net.NetError`, kind `"net"`, passed on), M30.9 (streaming HTTP responses
