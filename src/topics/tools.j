@@ -29,7 +29,8 @@ export def struct Tool {
  * @field reply {Reply} the last reply: the one without tool calls, or the
  *   one the loop stopped at
  * @field request {Request} the conversation with every turn, the last
- *   reply included (after `"maxTurns"`, its tool results too)
+ *   reply included (after `"maxTurns"`, its tool results too); a Gemini
+ *   reply without content, such as a blocked one, has no turn to add
  * @field turns {int} the requests sent
  * @field calls {int} the tool calls the handler ran
  * @field usage {Usage} the token counts of every reply, summed
@@ -59,7 +60,8 @@ export def struct ToolRun {
  * @throws {LlmError} kind `"llm"` when the name or schema is malformed
  * @example
  *   def weather as llm.Tool init llm.tool("getWeather", "The weather in a city now.",
- *       json.decode('{"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}'));
+ *       json.decode('{"type": "object", "properties": {"city": {"type": "string"}}, ' +
+ *           '"required": ["city"]}'));
  */
 export func tool(name as string, description as string, schema as json.Value) as Tool {
     if (not regex.matches(TOOL_NAME, $name)) {
@@ -268,7 +270,8 @@ export func runTools(c as Client, req as Request, handler as func, maxTurns as i
  * @throws {LlmError} kind `"llm"` when a request fails
  * @throws {Error} whatever the handler throws; the generic kinds from a request
  * @example
- *   def run as llm.ToolRun init llm.runToolsWith($c, $req, runTool, json.decode('{"unit": "celsius"}'), 10);
+ *   def run as llm.ToolRun init llm.runToolsWith($c, $req, runTool,
+ *       json.decode('{"unit": "celsius"}'), 10);
  */
 export func runToolsWith(
     c as Client,
@@ -341,7 +344,8 @@ func answer(
     most as int) as Answer {
     if (json.typeOf($call.input) != "map") {
         return Answer{
-            result: toolError("the arguments are not a JSON object; call the tool again with an object"),
+            result: toolError("the arguments are not a JSON object; call the tool again with an " +
+                "object"),
             ran: 0
         };
     }
@@ -399,6 +403,18 @@ func loop(
     for (def turn in 1..$maxTurns + 1) {
         $reply = chat($c, $r);
         $total = addUsage($total, $reply.usage);
+        if ($reply.vendor == "gemini" and
+            json.typeOf($reply.raw, "/candidates/0/content/parts") != "list") {
+            # blocked, or cut off before any content: there is no turn to add
+            return ToolRun{
+                reply: $reply,
+                request: $r,
+                turns: $turn,
+                calls: $calls,
+                usage: $total,
+                stopped: ""
+            };
+        }
         $r = addReply($r, $reply);
         def again as bool init $reply.vendor == "anthropic" and
             ($reply.vendorStop == "pause_turn" or $reply.vendorStop == "compaction");

@@ -13,16 +13,29 @@ def const STREAM_LINES as map of string to string init {
 
 # the reply each vendor's CALL_STREAM puts together
 def const CALL_RAW as map of string to string init {
-    "openai": '{"id":"chatcmpl-2","object":"chat.completion","created":1,"model":"gpt-5.4-mini","choices":[{"index":0,"message":{"role":"assistant","content":null,"reasoning_content":"Need weather.","tool_calls":[{"id":"call_1","type":"function","function":{"name":"getWeather","arguments":"{\"city\": \"Paris\"}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":20,"completion_tokens":5,"total_tokens":25}}',
-    "anthropic": '{"id":"msg_2","type":"message","role":"assistant","model":"claude-opus-5-5","stop_reason":"tool_use","stop_sequence":null,"usage":{"input_tokens":20,"output_tokens":5},"content":[{"type":"thinking","thinking":"Need weather.","signature":"c2lnMQ=="},{"type":"tool_use","id":"toolu_1","name":"getWeather","input":{"city":"Paris"}}]}',
-    "gemini": '{"usageMetadata":{"promptTokenCount":20,"candidatesTokenCount":5,"totalTokenCount":25},"candidates":[{"finishReason":"STOP","content":{"role":"model","parts":[{"text":"Need weather.","thought":true},{"functionCall":{"id":"fc_1","name":"getWeather","args":{"city":"Paris"}},"thoughtSignature":"c2lnMQ=="}]}}]}'
+    "openai": '{"id":"chatcmpl-2","object":"chat.completion","created":1,"model":"gpt-5.4-mini",' +
+        '"choices":[{"index":0,"message":{"role":"assistant","content":null,' +
+        '"reasoning_content":"Need weather.","tool_calls":[{"id":"call_1","type":"function",' +
+        '"function":{"name":"getWeather","arguments":"{\"city\": \"Paris\"}"}}]},' +
+        '"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":20,"completion_tokens":5,' +
+        '"total_tokens":25}}',
+    "anthropic": '{"id":"msg_2","type":"message","role":"assistant","model":"claude-opus-5-5",' +
+        '"stop_reason":"tool_use","stop_sequence":null,"usage":{"input_tokens":20,' +
+        '"output_tokens":5},"content":[{"type":"thinking","thinking":"Need weather.",' +
+        '"signature":"c2lnMQ=="},{"type":"tool_use","id":"toolu_1","name":"getWeather",' +
+        '"input":{"city":"Paris"}}]}',
+    "gemini": '{"usageMetadata":{"promptTokenCount":20,"candidatesTokenCount":5,' +
+        '"totalTokenCount":25},"candidates":[{"finishReason":"STOP","content":{"role":"model",' +
+        '"parts":[{"text":"Need weather.","thought":true},{"functionCall":{"id":"fc_1",' +
+        '"name":"getWeather","args":{"city":"Paris"}},"thoughtSignature":"c2lnMQ=="}]}}]}'
 };
 
 /**
  * Read a stream to its end.
  *
  * @param s {Stream} the stream
- * @return {list of string} each chunk as `text|reasoning`, then the stream's reply as the last entry's stream
+ * @return {list of string} each chunk as `text|reasoning`, then the stream's reply as the last
+ *   entry's stream
  */
 func readAll(s as Stream) {
     def st as Stream init $s;
@@ -113,7 +126,7 @@ func testAStreamedToolCallIsPutTogether() {
         testing.assertEqual($r.toolCalls[0].id, CALL_IDS[$v]);
         testing.assertEqual(json.encode($r.toolCalls[0].input), '{"city":"Paris"}');
         testing.assertEqual($r.usage.totalTokens, 25);
-        testing.assertEqual(sorted($r.raw), sorted(json.decode(CALL_RAW[$v])));
+        testing.assertEqual($r.raw, json.decode(CALL_RAW[$v]));
         # the reply goes back into the conversation like a whole one
         def c as Client init connect($v, KEY);
         def req as Request init addReply(asking($c, "Weather?"), $r);
@@ -123,11 +136,14 @@ func testAStreamedToolCallIsPutTogether() {
 }
 
 func testGeminiTextPartsJoin() {
-    def body as string init 'data: {"candidates": [{"content": {"role": "model", "parts": [{"text": "a"}]}}]}
+    def body as string init 'data: {"candidates": [{"content": {"role": "model",' +
+        ' "parts": [{"text": "a"}]}}]}
 
-data: {"candidates": [{"content": {"role": "model", "parts": [{"text": "b"}, {"text": "c", "thoughtSignature": "s"}]}}]}
+data: {"candidates": [{"content": {"role": "model", "parts": [{"text": "b"}, {"text": "c",' +
+        ' "thoughtSignature": "s"}]}}]}
 
-data: {"candidates": [{"content": {"role": "model", "parts": [{"text": "d"}]}, "finishReason": "STOP"}]}
+data: {"candidates": [{"content": {"role": "model", "parts": [{"text": "d"}]},' +
+        ' "finishReason": "STOP"}]}
 
 ';
     def r as Reply init streamReply(drained(openStreamAgain("gemini", $body)));
@@ -138,7 +154,8 @@ data: {"candidates": [{"content": {"role": "model", "parts": [{"text": "d"}]}, "
 }
 
 func testABlockedGeminiPromptStreamsNoCandidate() {
-    def body as string init 'data: {"promptFeedback": {"blockReason": "SAFETY"}, "usageMetadata": {"promptTokenCount": 3, "totalTokenCount": 3}}
+    def body as string init 'data: {"promptFeedback": {"blockReason": "SAFETY"},' +
+        ' "usageMetadata": {"promptTokenCount": 3, "totalTokenCount": 3}}
 
 ';
     def r as Reply init streamReply(drained(openStreamAgain("gemini", $body)));
@@ -219,7 +236,8 @@ func testAMalformedEventIsAnLlmError() {
         'data: [1, 2]
 
 ',
-        'data: {"type": "content_block_delta", "index": 3, "delta": {"type": "text_delta", "text": "x"}}
+        'data: {"type": "content_block_delta", "index": 3, "delta": {"type": "text_delta",' +
+            ' "text": "x"}}
 
 ',
         'data: not json
@@ -279,14 +297,4 @@ func testAzureStreamsGoToTheDeployment() {
     testing.assertEqual(
         $seen[0].line,
         "POST /openai/deployments/gpt-5.4-mini/chat/completions?api-version=2024-10-21");
-}
-
-/**
- * A JSON document with its keys sorted, for comparing.
- *
- * @param v {json.Value} the document
- * @return {string} its JSON
- */
-func sorted(v as json.Value) {
-    return json.encodeWith($v, json.EncodeOptions{sortKeys: true});
 }

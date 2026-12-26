@@ -6,13 +6,42 @@
 # include.
 
 # the weather tool's parameters
-def const WEATHER_SCHEMA as string init '{"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"], "additionalProperties": false}';
+def const WEATHER_SCHEMA as string init '{"type": "object",' +
+    ' "properties": {"city": {"type": "string"}}, "required": ["city"],' +
+    ' "additionalProperties": false}';
 
 # what the builders write for each vendor
 def const BUILT as map of string to string init {
-    "openai": '{"model":"gpt-5.4-mini","messages":[{"role":"system","content":"Be brief."},{"role":"user","content":"Weather in Paris?"},{"role":"assistant","content":"Which unit?"},{"role":"user","content":"Celsius."}],"max_completion_tokens":300,"temperature":0.5,"response_format":{"type":"json_schema","json_schema":{"name":"city","schema":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false},"strict":true}},"tools":[{"type":"function","function":{"name":"getWeather","description":"The weather now.","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}}}]}',
-    "anthropic": '{"model":"claude-opus-5-5","max_tokens":300,"messages":[{"role":"user","content":"Weather in Paris?"},{"role":"assistant","content":"Which unit?"},{"role":"user","content":"Celsius."}],"system":"Be brief.","temperature":0.5,"output_config":{"format":{"type":"json_schema","schema":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}}},"tools":[{"name":"getWeather","description":"The weather now.","input_schema":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}}]}',
-    "gemini": '{"model":"models/gemini-3.8-flash","contents":[{"role":"user","parts":[{"text":"Weather in Paris?"}]},{"role":"model","parts":[{"text":"Which unit?"}]},{"role":"user","parts":[{"text":"Celsius."}]}],"systemInstruction":{"parts":[{"text":"Be brief."}]},"generationConfig":{"maxOutputTokens":300,"temperature":0.5,"responseMimeType":"application/json","responseJsonSchema":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}},"tools":[{"functionDeclarations":[{"name":"getWeather","description":"The weather now.","parametersJsonSchema":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}}]}]}'
+    "openai": '{"model":"gpt-5.4-mini","messages":[{"role":"system","content":"Be brief."},' +
+        '{"role":"user","content":"Weather in Paris?"},{"role":"assistant",' +
+        '"content":"Which unit?"},{"role":"user","content":"Celsius."}],' +
+        '"max_completion_tokens":300,"temperature":0.5,"response_format":{"type":"json_schema",' +
+        '"json_schema":{"name":"city","schema":{"type":"object",' +
+        '"properties":{"city":{"type":"string"}},"required":["city"],' +
+        '"additionalProperties":false},"strict":true}},"tools":[{"type":"function",' +
+        '"function":{"name":"getWeather","description":"The weather now.",' +
+        '"parameters":{"type":"object","properties":{"city":{"type":"string"}},' +
+        '"required":["city"],"additionalProperties":false}}}]}',
+    "anthropic": '{"model":"claude-opus-5-5","max_tokens":300,"messages":[{"role":"user",' +
+        '"content":"Weather in Paris?"},{"role":"assistant","content":"Which unit?"},' +
+        '{"role":"user","content":"Celsius."}],"system":"Be brief.","temperature":0.5,' +
+        '"output_config":{"format":{"type":"json_schema","schema":{"type":"object",' +
+        '"properties":{"city":{"type":"string"}},"required":["city"],' +
+        '"additionalProperties":false}}},"tools":[{"name":"getWeather",' +
+        '"description":"The weather now.","input_schema":{"type":"object",' +
+        '"properties":{"city":{"type":"string"}},"required":["city"],' +
+        '"additionalProperties":false}}]}',
+    "gemini": '{"model":"models/gemini-3.8-flash","contents":[{"role":"user",' +
+        '"parts":[{"text":"Weather in Paris?"}]},{"role":"model",' +
+        '"parts":[{"text":"Which unit?"}]},{"role":"user","parts":[{"text":"Celsius."}]}],' +
+        '"systemInstruction":{"parts":[{"text":"Be brief."}]},' +
+        '"generationConfig":{"maxOutputTokens":300,"temperature":0.5,' +
+        '"responseMimeType":"application/json","responseJsonSchema":{"type":"object",' +
+        '"properties":{"city":{"type":"string"}},"required":["city"],' +
+        '"additionalProperties":false}},"tools":[{"functionDeclarations":[{"name":"getWeather",' +
+        '"description":"The weather now.","parametersJsonSchema":{"type":"object",' +
+        '"properties":{"city":{"type":"string"}},"required":["city"],' +
+        '"additionalProperties":false}}]}]}'
 };
 
 # the key header each vendor sends
@@ -189,15 +218,18 @@ func testStopReasons() {
 func testStopReasonMapping() {
     def other as Reply init replyOf(
         "anthropic",
-        json.decode('{"content": [{"type": "text", "text": "..."}], "stop_reason": "pause_turn", "usage": {"input_tokens": 1, "output_tokens": 1}}'));
+        json.decode('{"content": [{"type": "text", "text": "..."}], "stop_reason": "pause_turn",' +
+            ' "usage": {"input_tokens": 1, "output_tokens": 1}}'));
     testing.assertEqual($other.stop, "other");
     def filtered as Reply init replyOf(
         "openai",
-        json.decode('{"choices": [{"index": 0, "message": {"role": "assistant", "content": ""}, "finish_reason": "content_filter"}]}'));
+        json.decode('{"choices": [{"index": 0, "message": {"role": "assistant", "content": ""},' +
+            ' "finish_reason": "content_filter"}]}'));
     testing.assertEqual($filtered.stop, "refused");
     def stopped as Reply init replyOf(
         "gemini",
-        json.decode('{"candidates": [{"content": {"role": "model", "parts": [{"text": "a"}]}, "finishReason": "RECITATION"}]}'));
+        json.decode('{"candidates": [{"content": {"role": "model", "parts": [{"text": "a"}]},' +
+            ' "finishReason": "RECITATION"}]}'));
     testing.assertEqual($stopped.stop, "refused");
     testing.assertEqual($stopped.vendorStop, "RECITATION");
 }
@@ -205,16 +237,20 @@ func testStopReasonMapping() {
 func testReasoningIsRead() {
     def a as Reply init replyOf(
         "anthropic",
-        json.decode('{"content": [{"type": "thinking", "thinking": "Hmm.", "signature": "x"}, {"type": "text", "text": "Yes."}], "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}}'));
+        json.decode('{"content": [{"type": "thinking", "thinking": "Hmm.", "signature": "x"},' +
+            ' {"type": "text", "text": "Yes."}], "stop_reason": "end_turn",' +
+            ' "usage": {"input_tokens": 1, "output_tokens": 1}}'));
     testing.assertEqual($a.reasoning, "Hmm.");
     testing.assertEqual($a.text, "Yes.");
     def o as Reply init replyOf(
         "openai",
-        json.decode('{"choices": [{"index": 0, "message": {"role": "assistant", "content": "Yes.", "reasoning_content": "Hmm."}, "finish_reason": "stop"}]}'));
+        json.decode('{"choices": [{"index": 0, "message": {"role": "assistant",' +
+            ' "content": "Yes.", "reasoning_content": "Hmm."}, "finish_reason": "stop"}]}'));
     testing.assertEqual($o.reasoning, "Hmm.");
     def g as Reply init replyOf(
         "gemini",
-        json.decode('{"candidates": [{"content": {"role": "model", "parts": [{"text": "Hmm.", "thought": true}, {"text": "Yes."}]}, "finishReason": "STOP"}]}'));
+        json.decode('{"candidates": [{"content": {"role": "model", "parts": [{"text": "Hmm.",' +
+            ' "thought": true}, {"text": "Yes."}]}, "finishReason": "STOP"}]}'));
     testing.assertEqual($g.reasoning, "Hmm.");
     testing.assertEqual($g.text, "Yes.");
 }
@@ -292,8 +328,10 @@ func testRequestsAndRepliesKeepTheirVendor() {
 func testAddReplyKeepsTheVendorsTurn() {
     def want as map of string to string init {
         "openai": '[{"role":"user","content":"Hi."},{"role":"assistant","content":"Hello."}]',
-        "anthropic": '[{"role":"user","content":"Hi."},{"role":"assistant","content":[{"type":"text","text":"Hello."}]}]',
-        "gemini": '[{"role":"user","parts":[{"text":"Hi."}]},{"role":"model","parts":[{"text":"Hello."}]}]'
+        "anthropic": '[{"role":"user","content":"Hi."},{"role":"assistant",' +
+            '"content":[{"type":"text","text":"Hello."}]}]',
+        "gemini": '[{"role":"user","parts":[{"text":"Hi."}]},{"role":"model",' +
+            '"parts":[{"text":"Hello."}]}]'
     };
     def at as map of string to string init {
         "openai": "/messages",
@@ -305,4 +343,22 @@ func testAddReplyKeepsTheVendorsTurn() {
         def r as Request init addReply(asking($c, "Hi."), replyOf($v, json.decode(HELLO[$v])));
         testing.assertEqual(json.encode(json.get($r.body, $at[$v])), $want[$v]);
     }
+}
+
+func testGeminiUsageCountsThinkingAsOutput() {
+    def r as Reply init replyOf(
+        "gemini",
+        json.decode('{"candidates": [{"content": {"role": "model", "parts": [{"text": "a"}]},' +
+            ' "finishReason": "STOP"}], "usageMetadata": {"promptTokenCount": 10,' +
+            ' "toolUsePromptTokenCount": 4, "candidatesTokenCount": 3, "thoughtsTokenCount": 5,' +
+            ' "totalTokenCount": 22}}'));
+    testing.assertEqual(
+        $r.usage,
+        Usage{
+            inputTokens: 14,
+            outputTokens: 8,
+            totalTokens: 22,
+            cachedTokens: 0,
+            reasoningTokens: 5
+        });
 }

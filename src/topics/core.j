@@ -16,7 +16,8 @@ def const GENERIC_KINDS as list of string init ["limit", "timeout", "closed", "c
 
 # what a message never shows: control characters and the bidi controls that
 # reorder a terminal line
-def const UNSHOWN as string init '[\x00-\x1f\x7f-\x9f\x{061c}\x{200b}-\x{200f}\x{2028}-\x{202e}\x{2060}-\x{2069}\x{feff}]';
+def const UNSHOWN as string init '[\x00-\x1f\x7f-\x9f\x{061c}\x{200b}-\x{200f}\x{2028}-\x{202e}' +
+    '\x{2060}-\x{2069}\x{feff}]';
 
 /**
  * A model API: the vendor's name and its client. Build it with `connect`,
@@ -200,7 +201,8 @@ func cleaned(text as string, most as int) as string {
  *   `with*` options
  * @return {Client} the client
  * @example
- *   def c as llm.Client init llm.fromOpenai(openai.withBaseUrl(openai.client(""), "http://127.0.0.1:11434/v1"));
+ *   def c as llm.Client init llm.fromOpenai(
+ *       openai.withBaseUrl(openai.client(""), "http://127.0.0.1:11434/v1"));
  */
 export func fromOpenai(c as openai.Client) as Client {
     def out as Client;

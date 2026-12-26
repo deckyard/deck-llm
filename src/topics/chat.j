@@ -426,11 +426,12 @@ func jsonText(s as string) as json.Value {
  */
 export func chat(c as Client, req as Request) as Reply {
     checkVendor($c, $req.vendor, "request");
+    def b as json.Value init $req.body;
     try {
         match ($c.vendor) {
-            when "openai" { return replyOf("openai", openai.chat($c.openai, $req.body)); }
-            when "anthropic" { return replyOf("anthropic", anthropic.chat($c.anthropic, $req.body)); }
-            when "gemini" { return replyOf("gemini", gemini.chat($c.gemini, $req.body)); }
+            when "openai" { return replyOf("openai", openai.chat($c.openai, $b)); }
+            when "anthropic" { return replyOf("anthropic", anthropic.chat($c.anthropic, $b)); }
+            when "gemini" { return replyOf("gemini", gemini.chat($c.gemini, $b)); }
         }
     } catch (e) {
         if (passes($e.kind)) {
@@ -649,8 +650,9 @@ func geminiReply(raw as json.Value) as Reply {
         stop: $stop,
         vendorStop: $finish,
         usage: Usage{
-            inputTokens: $u.inputTokens,
-            outputTokens: $u.outputTokens,
+            # Gemini counts tool-use prompts and thinking on their own
+            inputTokens: $u.inputTokens + $u.toolUseTokens,
+            outputTokens: $u.outputTokens + $u.reasoningTokens,
             totalTokens: $u.totalTokens,
             cachedTokens: $u.cachedTokens,
             reasoningTokens: $u.reasoningTokens

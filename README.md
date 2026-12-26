@@ -65,7 +65,8 @@ handler on every vendor.
 Jennifer 0.30.0 or newer, with the `net` capability (it talks HTTPS to the
 model APIs); not usable on
 `jennifer-tiny`. Depends on `@deckyard/openai`, `@deckyard/anthropic` and
-`@deckyard/gemini` (`>=0.4.0` each, the releases that stream); run
+`@deckyard/gemini` (`>=0.5.0` each, the releases that keep the API key and
+URL secrets out of error messages); run
 `tools/vendor-deps.sh` once before the gate.
 
 ## Development

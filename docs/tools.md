@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Tools
 
 A tool is a function the model may ask the program to run. `tool(name,
@@ -36,7 +33,9 @@ It ends at a reply without tool calls (`stopped` `""`) or after `maxTurns`
 requests (`stopped` `"maxTurns"`; the last calls are answered, so
 `$run.request` can go on with another `runTools`). Anthropic's `pause_turn`
 and `compaction` stops (server tools, compaction) are sent back as they
-are and count as turns.
+are and count as turns. A Gemini reply without content (a blocked prompt)
+ends the loop too: read `$run.reply.stop`; `$run.request` is then the
+conversation without it.
 
 | Handler returns | The model gets |
 |---|---|

@@ -7,15 +7,19 @@
 # the tool result each vendor's second request ends with, for {"tempC": 18}
 def const RESULT_TURNS as map of string to string init {
     "openai": '{"role":"tool","tool_call_id":"call_1","content":"{\"tempC\":18}"}',
-    "anthropic": '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"{\"tempC\":18}"}]}',
-    "gemini": '{"role":"user","parts":[{"functionResponse":{"id":"fc_1","name":"getWeather","response":{"tempC":18}}}]}'
+    "anthropic": '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1",' +
+        '"content":"{\"tempC\":18}"}]}',
+    "gemini": '{"role":"user","parts":[{"functionResponse":{"id":"fc_1","name":"getWeather",' +
+        '"response":{"tempC":18}}}]}'
 };
 
 # the tool error each vendor's second request ends with
 def const ERROR_TURNS as map of string to string init {
     "openai": '{"role":"tool","tool_call_id":"call_1","content":"{\"error\":\"no such city\"}"}',
-    "anthropic": '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"no such city","is_error":true}]}',
-    "gemini": '{"role":"user","parts":[{"functionResponse":{"id":"fc_1","name":"getWeather","response":{"error":"no such city"}}}]}'
+    "anthropic": '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1",' +
+        '"content":"no such city","is_error":true}]}',
+    "gemini": '{"role":"user","parts":[{"functionResponse":{"id":"fc_1","name":"getWeather",' +
+        '"response":{"error":"no such city"}}}]}'
 };
 
 # where each vendor keeps the conversation
@@ -135,8 +139,10 @@ func testAToolErrorReachesTheModel() {
 func testRunToolsWithPassesTheContext() {
     def want as map of string to string init {
         "openai": '{"role":"tool","tool_call_id":"call_1","content":"celsius"}',
-        "anthropic": '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"celsius"}]}',
-        "gemini": '{"role":"user","parts":[{"functionResponse":{"id":"fc_1","name":"getWeather","response":{"result":"celsius"}}}]}'
+        "anthropic": '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1",' +
+            '"content":"celsius"}]}',
+        "gemini": '{"role":"user","parts":[{"functionResponse":{"id":"fc_1","name":"getWeather",' +
+            '"response":{"result":"celsius"}}}]}'
     };
     for (def v in VENDORS) {
         def f as Fake init fake([ok(CALL[$v]), ok(HELLO[$v])]);
@@ -203,7 +209,8 @@ func testTheLoopChecksItsArguments() {
 }
 
 func testAnOversizedInputIsRefusedWithoutTheHandler() {
-    def big as string init "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+    def big as string init "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" +
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
     def city as string init "";
     for (def i in 0..11) {
         $city = $city + $big;
@@ -214,9 +221,15 @@ func testAnOversizedInputIsRefusedWithoutTheHandler() {
         "gemini": strings.replace(CALL["gemini"], "Paris", $city)
     };
     def want as map of string to string init {
-        "openai": '{"role":"tool","tool_call_id":"call_1","content":"{\"error\":\"the input is over 1024 bytes; call the tool again with a smaller input\"}"}',
-        "anthropic": '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"the input is over 1024 bytes; call the tool again with a smaller input","is_error":true}]}',
-        "gemini": '{"role":"user","parts":[{"functionResponse":{"id":"fc_1","name":"getWeather","response":{"error":"the input is over 1024 bytes; call the tool again with a smaller input"}}}]}'
+        "openai": '{"role":"tool","tool_call_id":"call_1",' +
+            '"content":"{\"error\":\"the input is over 1024 bytes; call the tool again with a ' +
+            'smaller input\"}"}',
+        "anthropic": '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1",' +
+            '"content":"the input is over 1024 bytes; call the tool again with a smaller input",' +
+            '"is_error":true}]}',
+        "gemini": '{"role":"user","parts":[{"functionResponse":{"id":"fc_1","name":"getWeather",' +
+            '"response":{"error":"the input is over 1024 bytes; call the tool again with a ' +
+            'smaller input"}}}]}'
     };
     for (def v in VENDORS) {
         def f as Fake init fake([ok($calls[$v]), ok(HELLO[$v])]);
@@ -247,11 +260,16 @@ func testMalformedArgumentsAreRefusedWithoutTheHandler() {
     testing.assertEqual($run.calls, 0);
     testing.assertEqual(
         lastTurn(Request{vendor: "openai", body: json.decode($seen[1].body)}),
-        '{"role":"tool","tool_call_id":"call_1","content":"{\"error\":\"the arguments are not a JSON object; call the tool again with an object\"}"}');
+        '{"role":"tool","tool_call_id":"call_1",' +
+            '"content":"{\"error\":\"the arguments are not a JSON object; call the tool again ' +
+            'with an object\"}"}');
 }
 
 func testAnAnthropicPauseIsSentBack() {
-    def paused as string init '{"type": "message", "role": "assistant", "content": [{"type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": {"query": "Paris"}}], "stop_reason": "pause_turn", "usage": {"input_tokens": 5, "output_tokens": 1}}';
+    def paused as string init '{"type": "message", "role": "assistant",' +
+        ' "content": [{"type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search",' +
+        ' "input": {"query": "Paris"}}], "stop_reason": "pause_turn",' +
+        ' "usage": {"input_tokens": 5, "output_tokens": 1}}';
     def f as Fake init fake([ok($paused), ok(HELLO["anthropic"])]);
     def c as Client init clientOn("anthropic", $f);
     def run as ToolRun init runTools($c, weatherRequest($c), broken, 10);
@@ -276,5 +294,23 @@ func testAddToolResultsNeedsOneResultPerCall() {
     def r as Request init addToolResults(asking($c, "Hi."), [$call], [toolText("sunny")]);
     testing.assertEqual(
         lastTurn($r),
-        '{"role":"user","parts":[{"functionResponse":{"name":"getWeather","response":{"result":"sunny"}}}]}');
+        '{"role":"user","parts":[{"functionResponse":{"name":"getWeather",' +
+            '"response":{"result":"sunny"}}}]}');
+}
+
+func testAReplyWithoutContentEndsTheLoop() {
+    def bodies as map of string to string init {
+        "refused": '{"promptFeedback": {"blockReason": "SAFETY"}}',
+        "length": '{"candidates": [{"finishReason": "MAX_TOKENS", "index": 0}]}'
+    };
+    for (def stop in $bodies) {
+        def f as Fake init fake([ok($bodies[$stop])]);
+        def c as Client init clientOn("gemini", $f);
+        def req as Request init weatherRequest($c);
+        def run as ToolRun init runTools($c, $req, weather, 3);
+        finish($f);
+        testing.assertEqual($run.reply.stop, $stop);
+        testing.assertEqual($run.stopped, "");
+        testing.assertEqual(json.encode($run.request.body), json.encode($req.body));
+    }
 }

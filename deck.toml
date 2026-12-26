@@ -1,6 +1,6 @@
 [package]
 name = "@deckyard/llm"
-version = "0.1.0"
+version = "0.2.0"
 description = "One chat API over OpenAI, Anthropic and Gemini: neutral requests, replies, tool loops, streaming and one error type"
 license = "LGPL-3.0-only"
 authors = ["mplx <mplx@jennifer-lang.dev>"]
@@ -18,6 +18,6 @@ manual = "https://deckyard.github.io/deck-llm/"
 jennifer = ">=0.30.0"
 
 [decks]
-"@deckyard/openai" = ">=0.4.0"
-"@deckyard/anthropic" = ">=0.4.0"
-"@deckyard/gemini" = ">=0.4.0"
+"@deckyard/openai" = ">=0.5.0"
+"@deckyard/anthropic" = ">=0.5.0"
+"@deckyard/gemini" = ">=0.5.0"
