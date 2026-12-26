@@ -19,12 +19,12 @@ import "../src/llm.j" as llm;
 /**
  * Stream one request to stdout.
  *
- * @param c {llm.Client} the client
- * @param req {llm.Request} the request
+ * @param cArg {llm.Client} the client
+ * @param reqArg {llm.Request} the request
  * @return {llm.Reply} the whole reply
  */
-func streamed(c as llm.Client, req as llm.Request) as llm.Reply {
-    def s as llm.Stream init llm.openStream($c, $req);
+func streamed(cArg as llm.Client, reqArg as llm.Request) as llm.Reply {
+    def s as llm.Stream init llm.openStream($cArg, $reqArg);
     while (true) {
         def ch as llm.Chunk init llm.next($s);
         $s = $ch.stream;
